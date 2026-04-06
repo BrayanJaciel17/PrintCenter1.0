@@ -7,6 +7,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
 
     <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -39,7 +40,24 @@
 
         * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
         
-        body { font-family: var(--font-family); background-color: var(--bg-color); color: var(--text-primary); overflow-x: hidden; display: flex; flex-direction: column; min-height: 100dvh; transition: background-color 0.4s ease, color 0.4s ease, transform 1s ease-in-out; -webkit-font-smoothing: antialiased; }
+        /* === BLOQUEO ANTI-COPIA GLOBAL === */
+        body { 
+            font-family: var(--font-family); background-color: var(--bg-color); color: var(--text-primary); 
+            overflow-x: hidden; display: flex; flex-direction: column; min-height: 100dvh; 
+            transition: background-color 0.4s ease, color 0.4s ease, transform 1s ease-in-out; 
+            -webkit-font-smoothing: antialiased;
+            /* Anti-Select/Copy logic */
+            -webkit-user-select: none; 
+            user-select: none; 
+            -webkit-touch-callout: none;
+        }
+
+        /* Habilitar selección solo en inputs y áreas de texto */
+        input, textarea, select {
+            -webkit-user-select: auto !important;
+            user-select: auto !important;
+            -webkit-touch-callout: default !important;
+        }
 
         body.weather-active { background: linear-gradient(120deg, var(--bg-color), #e0eaf5, #f5e8e8, var(--bg-color)); background-size: 400% 400%; animation: ambientWeather 15s ease infinite alternate; }
         [data-theme="dark"] body.weather-active { background: linear-gradient(120deg, var(--bg-color), #0a1128, #1a0f14, var(--bg-color)); background-size: 400% 400%; }
@@ -74,8 +92,8 @@
 
         .app-layout { display: flex; flex: 1; height: 100dvh; overflow: hidden; }
 
-        .sidebar { width: var(--sidebar-width); background: var(--glass-bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; justify-content: space-between; padding: 30px 20px; z-index: 100; position: fixed; top: 0; left: 0; height: 100dvh; transform: translateX(-100%); transition: transform 0.3s; box-shadow: var(--neon-glow); }
-        .sidebar.mobile-open { transform: translateX(0); box-shadow: var(--shadow-lg); }
+        /* Ocultar el menú lateral en celular, solo mostrar en escritorio */
+        .sidebar { display: none; width: var(--sidebar-width); background: var(--glass-bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); border-right: 1px solid var(--border-color); flex-direction: column; justify-content: space-between; padding: 30px 20px; z-index: 100; position: fixed; top: 0; left: 0; height: 100dvh; box-shadow: var(--neon-glow); }
 
         .sidebar-logo { display:flex; align-items:center; gap:12px; margin-bottom: 40px; cursor:pointer; }
         .sidebar-icon-wrap { background: linear-gradient(135deg, var(--accent-color), #005bb5); width: 36px; height: 36px; border-radius: 10px; display:flex; align-items:center; justify-content:center; box-shadow: 0 4px 10px var(--accent-glow); }
@@ -89,8 +107,9 @@
         .main-content { flex: 1; display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 120px; position: relative; padding-top: env(safe-area-inset-top); }
 
         header { padding: 20px 24px; background: var(--glass-bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; box-shadow: var(--neon-glow); }
-        .mobile-menu-btn { display: block; color: var(--text-primary); transition: transform 0.2s; }
-        .mobile-menu-btn:active { transform: scale(0.9); }
+        
+        /* Adiós al menú de arriba en móviles */
+        .mobile-menu-btn { display: none !important; }
 
         .balance-pill { background: linear-gradient(135deg, var(--accent-color), #005bb5); color: white; padding: 10px 20px; border-radius: 100px; font-size: 15px; font-weight: 800; box-shadow: 0 4px 15px var(--accent-glow); cursor: pointer; }
         .btn-rush { background: var(--warning-color); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 10px rgba(255, 149, 0, 0.3); transition: transform 0.2s; }
@@ -192,14 +211,26 @@
         .cash-result { font-size: 24px; font-weight: 900; color: var(--success-color); text-align: center; margin-top: 10px; display: none; background: rgba(52,199,89,0.1); padding: 10px; border-radius: var(--radius-sm); }
         .cash-result.active { display: block; }
 
-        #toast-container { position: fixed; top: 15px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; align-items: center; pointer-events:none; }
-        .toast { background: #000; color: #fff; padding: 14px 28px; border-radius: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; animation: dynamicIslandIn 0.5s forwards; transform-origin: top; }
+        #toast-container { position: fixed; top: 15px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; align-items: center; pointer-events:none; width: 90%; max-width: 400px; }
+        .toast { background: #000; color: #fff; padding: 14px 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; animation: dynamicIslandIn 0.5s forwards; transform-origin: top; width: 100%; justify-content: center;}
         @keyframes dynamicIslandIn { 0% { transform: scale(0.4) translateY(-50px); opacity: 0; filter: blur(5px); } 100% { transform: scale(1) translateY(0); opacity: 1; filter: blur(0); } }
         .toast.hide { animation: dynamicIslandOut 0.4s forwards; }
         @keyframes dynamicIslandOut { 0% { transform: scale(1) translateY(0); opacity: 1; } 100% { transform: scale(0.6) translateY(-30px); opacity: 0; filter: blur(5px); } }
 
-        .tab-bar { position: fixed; bottom: 20px; left: 20px; right: 20px; background: var(--glass-bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); display: flex; justify-content: space-around; align-items:center; padding: 15px 10px; border-radius: 30px; border: 1px solid var(--glass-border); z-index: 30; box-shadow: var(--shadow-lg); }
-        .tab-item { display: flex; flex-direction: column; align-items: center; color: var(--text-secondary); font-size: 10px; font-weight: 700; cursor: pointer; transition: all 0.3s; gap: 4px; }
+        /* === NUEVA BARRA DESLIZABLE INFERIOR === */
+        .tab-bar { 
+            position: fixed; bottom: 20px; left: 15px; right: 15px; 
+            background: var(--glass-bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px); 
+            display: flex; justify-content: flex-start; align-items:center; padding: 15px; 
+            border-radius: 30px; border: 1px solid var(--glass-border); z-index: 30; box-shadow: var(--shadow-lg); 
+            overflow-x: auto; gap: 25px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none;
+        }
+        .tab-bar::-webkit-scrollbar { display: none; }
+        .tab-item { 
+            display: flex; flex-direction: column; align-items: center; color: var(--text-secondary); 
+            font-size: 10px; font-weight: 700; cursor: pointer; transition: all 0.3s; gap: 4px; 
+            flex: 0 0 auto; min-width: 60px; scroll-snap-align: center;
+        }
         .tab-item.active { color: var(--accent-color); transform: translateY(-2px); }
 
         .excel-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; background: var(--card-bg); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 20px; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); }
@@ -229,8 +260,8 @@
 
         @media (min-width: 768px) {
             body { overflow: hidden; height: 100dvh; }
-            .sidebar { position: static; transform: none; display: flex; height: 100dvh; z-index: 20; transition: none; }
-            .mobile-menu-btn { display: none; }
+            .sidebar { display: flex; transform: none; height: 100dvh; z-index: 20; transition: none; position: static;}
+            .mobile-menu-btn { display: none !important; }
             .tab-bar { display: none; }
             .main-content { padding-bottom: 0; height: 100dvh; overflow-y: auto; }
             .products-grid { grid-template-columns: repeat(3, 1fr); gap: 20px; }
@@ -284,14 +315,13 @@
                     <button onclick="switchTab('configuracion', this)"><i data-lucide="settings" size="18"></i> Ajustes</button>
                 </div>
             </div>
-            <div style="font-size: 11px; color: var(--text-secondary); text-align:center; font-weight:600;">v20.26.04.014 Classic Premium</div>
+            <div style="font-size: 11px; color: var(--text-secondary); text-align:center; font-weight:600;">v20.26.04.020 Classic Premium</div>
         </div>
 
         <div class="main-content" id="main-scroll-area">
             <header>
                 <div style="display: flex; align-items: center; gap: 15px;">
-                    <i data-lucide="menu" size="28" class="mobile-menu-btn" onclick="toggleSidebar()"></i>
-                    <div>
+                    <i data-lucide="menu" size="28" class="mobile-menu-btn"></i> <div>
                         <h1 id="header-title" style="font-size: 24px; font-weight: 800; letter-spacing:-0.5px; cursor:pointer; user-select:none;">Ventas</h1>
                         <p id="header-date" style="color: var(--text-secondary); font-size: 13px; font-weight:600;"></p>
                     </div>
@@ -385,7 +415,13 @@
                 </div>
 
                 <div id="inventario" class="tab-content fade-in">
-                    <button class="btn btn-primary" style="width:100%; margin-bottom:20px;" onclick="openProductModal()">+ Nuevo Producto</button>
+                    <div style="display:flex; gap:10px; margin-bottom:20px;">
+                        <button class="btn btn-primary" style="flex:1;" onclick="openProductModal()">+ Nuevo Producto</button>
+                        <select id="inv-sort-mode" onchange="renderInventory()" style="background:var(--input-bg); border:none; border-radius:var(--radius-sm); padding:0 15px; font-weight:700; color:var(--text-primary); outline:none;">
+                            <option value="manual">≡ Orden Personalizado</option>
+                            <option value="az">A-Z Alfabético</option>
+                        </select>
+                    </div>
                     <div id="inventory-list"></div>
                 </div>
 
@@ -402,6 +438,10 @@
                     <button class="btn btn-danger" style="width:100%; margin-bottom: 20px;" onclick="resetSystem()">⚠️ Borrar Toda la Base de Datos</button>
                     
                     <div style="background:var(--card-bg); padding:20px; border-radius:var(--radius-md); border:1px dashed var(--accent-color); margin-bottom:20px;"><h3 style="font-size:16px; margin-bottom:10px; font-weight:700; color:var(--accent-color);">Área Restringida</h3><div id="riddle-container"><p style="font-size:13px; color:var(--text-secondary); margin-bottom:10px;">Resuelve para ver los secretos del sistema: ¿Cuánto es 7 x 6?</p><div style="display:flex; gap:10px;"><input type="number" id="riddle-answer" placeholder="?" style="flex:1;"><button class="btn btn-primary" onclick="checkRiddle()">Abrir</button></div></div><div id="secret-options" style="display:none; margin-top: 15px; border-top: 1px dashed var(--border-color); padding-top: 15px;"><p style="font-weight:800; color:var(--success-color); margin-bottom: 10px;">¡Secretos Desbloqueados!</p><ul style="font-size: 13px; color: var(--text-secondary); padding-left: 20px; line-height: 1.8;"><li><b>5 toques en el título "Ventas":</b> Lluvia de confeti.</li><li><b>Buscador "FLORES":</b> 🌻 Sorpresa de primavera.</li><li><b>Buscador "AMOR":</b> ❤️ Sorpresa romántica.</li><li><b>Buscador "ECO":</b> Tema Eco Universe.</li><li><b>Buscador "BRYAN":</b> Créditos de autor.</li><li><b>Buscador "GIRAR":</b> Barrel Roll 360°.</li><li><b>Esquina inferior Izquierda (3s):</b> Gravedad cero.</li><li><b>3 toques al Logo del Menú:</b> Efecto Neón.</li><li><b>Teclado Físico:</b> Usa ESPACIO, V, P, I, F, B, H, ESC para atajos rápidos.</li></ul></div></div>
+                    
+                    <div style="text-align:center; color:var(--text-secondary); font-size:12px; font-weight:600; margin-top:30px; margin-bottom:10px;">
+                        Versión 20.26.04.020 Classic Premium
+                    </div>
                 </div>
 
             </div>
@@ -536,7 +576,9 @@
     </div>
 
     <div class="modal-overlay" id="wa-modal"><div class="ios-modal" onclick="event.stopPropagation()"><div class="drag-handle"></div><h2 style="font-weight:800; font-size:22px; margin-bottom:5px;">📲 Enviar Cotización</h2><div class="form-group"><label>Número de WhatsApp</label><input type="number" id="wa-numero" placeholder="Ej. 5512345678"></div><div class="form-group"><label>Mensaje</label><select id="wa-template-select"></select></div><button class="btn btn-primary" style="width:100%; margin-bottom:10px; background-color: #25D366;" onclick="sendWhatsApp()">Enviar WhatsApp</button><button class="btn btn-secondary" style="width:100%;" onclick="closeWAModal(null)">Cerrar</button></div></div>
+    
     <div class="modal-overlay" id="edit-sale-modal"><div class="ios-modal" onclick="event.stopPropagation()"><div class="drag-handle"></div><h2 style="font-weight:800; font-size:22px; margin-bottom:20px;">Modificar Venta</h2><input type="hidden" id="edit-sale-id"><div class="form-group"><label>Fecha de Venta</label><input type="datetime-local" id="edit-sale-date"></div><div id="edit-sale-items" style="background:var(--input-bg); border-radius:var(--radius-sm); padding:15px;"></div><button class="btn btn-primary" style="width:100%; margin-top:20px;" onclick="saveEditedSale()">Guardar Cambios</button><button class="btn btn-secondary" style="width:100%; margin-top:10px;" onclick="closeEditSaleModal(null)">Cancelar</button></div></div>
+    
     <div class="modal-overlay" id="product-modal"><div class="ios-modal" onclick="event.stopPropagation()"><div class="drag-handle"></div><h2 id="prod-modal-title" style="font-weight:800; font-size:22px; margin-bottom:20px;">Nuevo Producto</h2><input type="hidden" id="prod-id"><div class="form-group"><label>Nombre</label><input type="text" id="prod-nombre" placeholder="Nombre del producto"></div><div class="form-group"><label>Código de Barras</label><input type="text" id="prod-barcode" placeholder="Escanea o ingresa el código"></div><div class="form-group"><label>Categoría</label><select id="prod-categoria"><option value="Papelería">Papelería</option><option value="Impresiones">Impresiones</option><option value="Servicios">Servicios</option></select></div><div style="display:flex; gap:15px;"><div class="form-group" style="flex:1;"><label>Costo ($)</label><input type="number" id="prod-costo" placeholder="0.00" oninput="calculateMargin()"></div><div class="form-group" style="flex:1;"><label>Venta ($)</label><input type="number" id="prod-venta" placeholder="0.00" oninput="calculateMargin()"></div></div><div style="margin-bottom: 20px;"><label style="font-size: 13px; color: var(--text-secondary); font-weight:600;">Rentabilidad Real</label><div id="margin-result" class="margin-badge">Esperando datos...</div></div><div class="form-group"><label>Stock Disponible</label><input type="number" id="prod-stock" placeholder="Cantidad en inventario"></div><button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="saveProduct()">Guardar Producto</button><button class="btn btn-secondary" id="btn-delete-prod" style="width:100%; margin-top:10px; color:var(--danger-color); display:none;" onclick="deleteProduct()">Eliminar Producto</button><button class="btn btn-secondary" style="width:100%; margin-top:10px;" onclick="closeProductModal(null)">Cancelar</button></div></div>
     
     <div class="modal-overlay" id="ticket-modal">
@@ -556,18 +598,34 @@
     </div>
     
     <div class="modal-overlay" id="stock-alerts-modal"><div class="ios-modal" onclick="event.stopPropagation()"><div class="drag-handle"></div><h2 style="font-weight:800; font-size:22px; margin-bottom:5px;">⚠️ Resurtir Inventario</h2><div id="low-stock-list" style="max-height: 60vh; overflow-y: auto;"></div><button class="btn btn-secondary" style="width:100%; margin-top:10px;" onclick="closeStockAlerts(null)">Cerrar</button></div></div>
+    
     <div class="modal-overlay" id="abono-modal"><div class="ios-modal" onclick="event.stopPropagation()"><div class="drag-handle"></div><h2 style="font-weight:800; font-size:22px; margin-bottom:5px;">Registrar Abono</h2><p id="abono-cliente-text" style="color:var(--text-secondary); font-size:13px; margin-bottom:20px;"></p><input type="hidden" id="abono-pedido-id"><div style="background:var(--input-bg); border-radius:var(--radius-sm); padding:15px; margin-bottom:20px;"><div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span style="font-weight:600;">Total de la deuda:</span><span id="abono-total" style="font-weight:800;">$0.00</span></div><div style="display:flex; justify-content:space-between; margin-bottom:10px;"><span style="font-weight:600;">Abonado hasta ahora:</span><span id="abono-pagado" style="font-weight:800; color:var(--success-color);">$0.00</span></div><div style="display:flex; justify-content:space-between; border-top:1px solid var(--border-color); padding-top:10px;"><span style="font-weight:600;">Restante a pagar:</span><span id="abono-restante" style="font-weight:900; color:var(--danger-color);">$0.00</span></div></div><div class="form-group"><label>Monto a Abonar ($)</label><input type="number" id="abono-monto" placeholder="0.00"></div><button class="btn btn-primary" style="width:100%;" onclick="procesarAbono()">Guardar Abono</button><button class="btn btn-secondary" style="width:100%; margin-top:10px;" onclick="closeAbonoModal(null)">Cancelar</button></div></div>
+
+    <div class="modal-overlay" id="detalle-fondos-modal">
+        <div class="ios-modal" onclick="event.stopPropagation()">
+            <div class="drag-handle"></div>
+            <h2 id="detalle-fondos-titulo" style="font-weight:800; font-size:22px; margin-bottom:5px;">Detalle de Fondos</h2>
+            <p style="color:var(--text-secondary); font-size:13px; margin-bottom:15px;">Historial de movimientos del mes en curso.</p>
+            <div id="detalle-fondos-contenido" style="background:var(--card-bg); border-radius:var(--radius-sm); border:1px solid var(--border-color); padding:15px; max-height: 50vh; overflow-y: auto;"></div>
+            <button class="btn btn-secondary" style="width:100%; margin-top:15px;" onclick="closeDetalleFondos(null)">Cerrar</button>
+        </div>
+    </div>
 
     <div class="tab-bar">
         <div class="tab-item active" onclick="switchTab('ventas', this)"><i data-lucide="shopping-cart" size="22"></i><span>Ventas</span></div>
         <div class="tab-item" onclick="switchTab('pedidos', this)"><i data-lucide="columns" size="22"></i><span>Kanban</span></div>
         <div class="tab-item" onclick="switchTab('historial', this)"><i data-lucide="clock" size="22"></i><span>Historial</span></div>
         <div class="tab-item" onclick="switchTab('recursos', this)"><i data-lucide="landmark" size="22"></i><span>Finanzas</span></div>
+        <div class="tab-item" onclick="switchTab('reportes', this)"><i data-lucide="bar-chart-3" size="22"></i><span>Métricas</span></div>
         <div class="tab-item" onclick="switchTab('inventario', this)"><i data-lucide="package" size="22"></i><span>Stock</span></div>
+        <div class="tab-item" onclick="switchTab('configuracion', this)"><i data-lucide="settings" size="22"></i><span>Ajustes</span></div>
     </div>
 
     <script>
         let idleTime = 0; let screensaverTimer; let clockTimer;
+        let desgloseFondosActual = { costo: [], servicio: [], mejora: [], propia: [], gastos: [] }; 
+        let lastDeletedProduct = null; let lastDeletedIndex = -1; // Para la recuperación
+
         function resetIdle() { idleTime = 0; const ss = document.getElementById('screensaver'); if(ss.style.display === 'flex') { ss.style.display = 'none'; clearInterval(clockTimer); } }
         function updateSSTime() { const now = new Date(); document.getElementById('ss-time').innerText = now.toLocaleTimeString('es-MX', {hour: '2-digit', minute:'2-digit'}); }
 
@@ -720,10 +778,62 @@
 
         function showToast(message) { const container = document.getElementById('toast-container'); const toast = document.createElement('div'); toast.className = 'toast'; toast.innerHTML = `<i data-lucide="info" size="18" style="color:var(--accent-color)"></i> ${message}`; container.appendChild(toast); lucide.createIcons(); setTimeout(() => { toast.classList.add('hide'); setTimeout(() => toast.remove(), 400); }, 3500); }
 
+        // --- SISTEMA UNDO ---
+        function showUndoToast(message, undoCallback) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.justifyContent = 'space-between';
+            toast.innerHTML = `<div style="display:flex; align-items:center; gap:10px;"><i data-lucide="info" size="18" style="color:var(--accent-color)"></i> <span>${message}</span></div> <button style="background:var(--accent-color); color:white; border:none; padding:6px 12px; border-radius:100px; font-weight:800; cursor:pointer; font-size:12px;">Deshacer</button>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            
+            let timeout;
+            const removeToast = () => { if(!toast.classList.contains('hide')) { toast.classList.add('hide'); setTimeout(() => toast.remove(), 400); } };
+            
+            toast.querySelector('button').onclick = () => {
+                clearTimeout(timeout);
+                undoCallback();
+                removeToast();
+            };
+            
+            timeout = setTimeout(() => { removeToast(); lastDeletedProduct = null; lastDeletedIndex = -1; }, 5000);
+        }
+
+        function undoDelete() {
+            if (lastDeletedProduct && lastDeletedIndex !== -1) {
+                productos.splice(lastDeletedIndex, 0, lastDeletedProduct);
+                saveToStorage();
+                renderAll();
+                playSynthSound('save');
+                showToast('Producto recuperado');
+                lastDeletedProduct = null;
+                lastDeletedIndex = -1;
+            }
+        }
+
         function openCalcModal() { playSynthSound('modal'); document.getElementById('calc-modal').classList.add('active'); calcVal='0'; updateCalcDisplay(); }
         function closeCalcModal() { document.getElementById('calc-modal').classList.remove('active'); }
         let calcVal = '0';
-        function calcInput(key) { playSynthSound('click_tab'); if (key === 'C') { calcVal = '0'; } else if (key === 'DEL') { calcVal = calcVal.length > 1 ? calcVal.slice(0,-1) : '0'; } else if (key === '=') { try { calcVal = String(new Function('return ' + calcVal.replace(/×/g, '*').replace(/÷/g, '/'))()); } catch(e) { calcVal = 'Error'; } } else { if (calcVal === '0' || calcVal === 'Error') calcVal = key === '.' ? '0.' : key; else calcVal += key; } updateCalcDisplay(); }
+        function calcInput(key) { 
+            playSynthSound('click_tab'); 
+            if (key === 'C') { 
+                calcVal = '0'; 
+            } else if (key === 'DEL') { 
+                calcVal = calcVal.length > 1 ? calcVal.slice(0,-1) : '0'; 
+            } else if (key === '=') { 
+                try { 
+                    let res = new Function('return ' + calcVal.replace(/×/g, '*').replace(/÷/g, '/'))();
+                    calcVal = String(Math.round(res * 10000) / 10000); 
+                } catch(e) { 
+                    calcVal = 'Error'; 
+                } 
+            } else { 
+                if (calcVal === '0' || calcVal === 'Error') calcVal = key === '.' ? '0.' : key; 
+                else calcVal += key; 
+            } 
+            updateCalcDisplay(); 
+        }
         function updateCalcDisplay() { document.getElementById('calc-display').innerText = calcVal; }
 
         function saveToStorage() { localStorage.setItem('pos_p_pro', JSON.stringify(productos)); localStorage.setItem('pos_v_pro', JSON.stringify(ventas)); localStorage.setItem('pos_pe_pro', JSON.stringify(pedidos)); localStorage.setItem('pos_g_pro', JSON.stringify(gastos)); localStorage.setItem('pos_pr_pro', JSON.stringify(propinas)); localStorage.setItem('pos_ajustes_saldo', JSON.stringify(ajustesSaldo)); }
@@ -741,14 +851,45 @@
         function removeTilt(el) { el.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`; }
 
         function filterProducts() { const searchInput = document.getElementById('search-product').value; if(checkSecretKeywords(searchInput)) { document.getElementById('search-product').value = ''; return; } renderProducts(searchInput); }
+        
+        function barcodeSearch(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const code = event.target.value.trim();
+                if (!code) return;
+                
+                if (checkSecretKeywords(code)) {
+                    event.target.value = '';
+                    return;
+                }
+                
+                const prod = productos.find(p => p.barcode === code);
+                if (prod) {
+                    if (prod.stock <= 0) {
+                        triggerError('ventas');
+                        showToast('¡Sin inventario!');
+                        return;
+                    }
+                    addToCart(prod.id, event);
+                    event.target.value = '';
+                    showToast(`Agregado: ${prod.nombre}`);
+                } else {
+                    triggerError('ventas');
+                    showToast('Código no encontrado');
+                }
+            }
+        }
 
         function renderProducts(searchQuery = '') {
             const list = document.getElementById('products-list'); list.innerHTML = ''; const topIds = getTopSellingIds();
             productos.filter(p => { return (p.nombre.toLowerCase().includes(searchQuery.toLowerCase()) || (p.barcode && p.barcode.includes(searchQuery))) && (currentCategoryFilter === 'Todas' || p.categoria === currentCategoryFilter); }).forEach(p => {
                 const div = document.createElement('div'); div.className = `product-card fade-in ${p.stock <= 5 ? 'low-stock-pulse' : ''}`;
                 div.addEventListener('mousemove', (e) => applyTilt(div, e)); div.addEventListener('mouseleave', () => removeTilt(div));
-                div.addEventListener('touchstart', (e) => { pressTimer = setTimeout(() => { navigator.vibrate && navigator.vibrate(50); openProductModal(p.id); }, 600); }, {passive:true}); div.addEventListener('touchmove', () => clearTimeout(pressTimer), {passive:true}); div.addEventListener('touchend', () => clearTimeout(pressTimer), {passive:true});
+                
+                // Quitamos el evento "pressTimer" porque ya tenemos la barra deslizable manual en inventario y no es necesario mantener el dedo. 
+                // Ahora un simple toque basta para entrar a configuración, y aquí en ventas lo agrega directo.
                 div.onclick = (e) => addToCart(p.id, e);
+                
                 const isTop = topIds.includes(p.id) ? `<div class="bestseller-badge">🔥 TOP</div>` : '';
                 div.innerHTML = `${isTop}<span class="product-name">${p.nombre}</span><div class="product-price">$${p.precioVenta.toFixed(2)}<span style="font-size:12px; font-weight:600; color:var(--text-secondary); background:var(--input-bg); padding:4px 8px; border-radius:6px;">Stock: ${p.stock}</span></div>`;
                 list.appendChild(div);
@@ -788,7 +929,6 @@
         }
         function closeCart(e) { document.getElementById('cart-modal').classList.remove('active'); }
 
-        // --- CARRITO UI VISTA EXPRESS VS EXTENDIDA ---
         function toggleExtendedCartForm() {
             const ext = document.getElementById('cart-extended-fields');
             const btn = document.getElementById('btn-toggle-ext');
@@ -805,7 +945,17 @@
         function calculateQuickChange(amount) { document.getElementById('cash-given-input').value = amount; calculateManualChange(); }
         function calculateManualChange() { const given = parseFloat(document.getElementById('cash-given-input').value) || 0; const total = carrito.reduce((sum, item) => sum + (item.precioVenta * item.qty), 0); const display = document.getElementById('cash-change-display'); if(given >= total && total > 0) { display.innerText = `Cambio: $${(given - total).toFixed(2)}`; display.style.display = 'block'; } else { display.style.display = 'none'; } }
 
-        function generateQRQuote() { if(carrito.length === 0) return; const total = carrito.reduce((sum, item) => sum + (item.precioVenta * item.qty), 0); let detallesText = carrito.map(p => `${p.qty}x ${p.nombre} ($${(p.precioVenta * p.qty).toFixed(2)})`).join('%0A'); let txt = `COTIZACIÓN PRINT CENTER%0A-----------------%0A${detallesText}%0A-----------------%0ATOTAL: $${total.toFixed(2)}`; document.getElementById('qr-image').src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${txt}`; document.getElementById('qr-total-display').innerText = `$${total.toFixed(2)}`; document.getElementById('cart-modal').classList.remove('active'); playSynthSound('modal'); document.getElementById('qr-modal').classList.add('active'); }
+        function generateQRQuote() { 
+            if(carrito.length === 0) return; 
+            const total = carrito.reduce((sum, item) => sum + (item.precioVenta * item.qty), 0); 
+            let detallesText = carrito.map(p => `${p.qty}x ${p.nombre} ($${(p.precioVenta * p.qty).toFixed(2)})`).join('\n'); 
+            let txt = `COTIZACIÓN PRINT CENTER\n-----------------\n${detallesText}\n-----------------\nTOTAL: $${total.toFixed(2)}`; 
+            document.getElementById('qr-image').src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(txt)}`; 
+            document.getElementById('qr-total-display').innerText = `$${total.toFixed(2)}`; 
+            document.getElementById('cart-modal').classList.remove('active'); 
+            playSynthSound('modal'); 
+            document.getElementById('qr-modal').classList.add('active'); 
+        }
         function closeQRModal() { document.getElementById('qr-modal').classList.remove('active'); openCart(); }
 
         // --- LÓGICA DE PROCESAMIENTO SEPARADA (VENTA vs DEUDA) ---
@@ -945,6 +1095,8 @@
         function aplicarAjusteSaldo() { const cat = document.getElementById('ajuste-categoria').value; const val = parseFloat(document.getElementById('monto-ajuste-saldo').value); if(isNaN(val)) { triggerError('recursos'); showToast('Ingresa un monto'); return; } const oldVal = ajustesSaldo[cat] || 0; ajustesSaldo[cat] += val; const newVal = ajustesSaldo[cat]; localStorage.setItem('pos_ajustes_saldo', JSON.stringify(ajustesSaldo)); document.getElementById('monto-ajuste-saldo').value = ''; renderFinanzas(); playSynthSound('save'); showToast(`Saldo actual ($${oldVal}) + Ajuste ($${val}) = Total ($${newVal})`); }
 
         function renderFinanzas() {
+            desgloseFondosActual = { costo: [], servicio: [], mejora: [], propia: [], gastos: [] };
+
             const thead = document.getElementById('excel-daily-header'); let thDistribucion = distribuciones.map(d => `<th style="color:var(--text-secondary);">${d.label} <br><span style="font-size:10px; opacity:0.7;">(${d.pct}%)</span></th>`).join(''); thead.innerHTML = `<tr><th>Fecha</th><th>Venta Bruta</th><th>Gto. Día</th><th>Costo Mat.</th><th>Utilidad</th>${thDistribucion}</tr>`;
             const tbody = document.getElementById('excel-daily-body'); tbody.innerHTML = ''; const dailyData = {}; const monthlyData = {}; const now = new Date(); const currentYearMonth = getLocalISO(now).slice(0, 7); const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
             for (let i = 1; i <= daysInMonth; i++) { dailyData[`${currentYearMonth}-${String(i).padStart(2, '0')}`] = { ventaBruta: 0, costo: 0, propinas: 0, gastoDiario: 0 }; }
@@ -968,15 +1120,90 @@
             const getPctByLabel = (label) => { const found = distribuciones.find(d => d.label.toLowerCase().includes(label.toLowerCase())); return found ? found.pct / 100 : 0; };
             const tMejora_current = totalG_current > 0 ? totalG_current * getPctByLabel('mejora') : 0; const tServicio_current = totalG_current > 0 ? totalG_current * getPctByLabel('servicio') : 0; const tPropia_current = (totalG_current > 0 ? totalG_current * getPctByLabel('propia') : 0) + totalPropinas_current;
 
-            const totalC_final = totalC_current + (ajustesSaldo.costo || 0); const tServicio_final = tServicio_current + (ajustesSaldo.servicio || 0); const tMejora_final = tMejora_current + (ajustesSaldo.mejora || 0); const tPropia_final = tPropia_current + (ajustesSaldo.propia || 0); const totalEgresos_final = (monthlyData[currentYearMonth] ? monthlyData[currentYearMonth].otrosGastos : 0) + (ajustesSaldo.gastos || 0);
+            let gMat = 0, gServ = 0, gMej = 0, gGan = 0;
+            gastos.filter(g => g.fecha.startsWith(currentYearMonth)).forEach(g => {
+                if(g.tipo === 'Material') gMat += g.monto;
+                else if(g.tipo === 'Servicio') gServ += g.monto;
+                else if(g.tipo === 'Mejora') gMej += g.monto;
+                else if(g.tipo === 'Ganancia') gGan += g.monto;
+            });
 
-            const formatBadge = (val) => val !== 0 ? `<br><span style="font-size:11px; color:var(--text-secondary); font-weight:600;">${val > 0 ? '+' : ''}${val.toFixed(2)} extra</span>` : '';
-            document.getElementById('conteo-final-row').innerHTML = `<td style="font-weight:700;">$${totalC_final.toFixed(2)} ${formatBadge(ajustesSaldo.costo || 0)}</td><td style="font-weight:700;">$${tServicio_final.toFixed(2)} ${formatBadge(ajustesSaldo.servicio || 0)}</td><td style="font-weight:700;">$${tMejora_final.toFixed(2)} ${formatBadge(ajustesSaldo.mejora || 0)}</td><td style="font-weight:700;">$${tPropia_final.toFixed(2)} ${formatBadge(ajustesSaldo.propia || 0)}</td><td style="font-weight:700; color:var(--danger-color)">-$${totalEgresos_final.toFixed(2)} ${formatBadge(ajustesSaldo.gastos || 0)}</td><td style="font-weight:900; font-size:16px; color:${((totalC_final + tServicio_final + tMejora_final + tPropia_final) - totalEgresos_final)>=0?'var(--success-color)':'var(--danger-color)'};">$${((totalC_final + tServicio_final + tMejora_final + tPropia_final) - totalEgresos_final).toFixed(2)}</td>`;
+            // Llenado para el modal
+            if (totalC_current > 0) desgloseFondosActual.costo.push({ desc: 'Ingresos Material (Mes)', monto: totalC_current });
+            if (ajustesSaldo.costo !== 0) desgloseFondosActual.costo.push({ desc: 'Ajuste de Capital', monto: ajustesSaldo.costo });
+            gastos.filter(g => g.fecha.startsWith(currentYearMonth) && g.tipo === 'Material').forEach(g => desgloseFondosActual.costo.push({ desc: `Egreso: ${g.descripcion}`, monto: -g.monto }));
+
+            if (tServicio_current > 0) desgloseFondosActual.servicio.push({ desc: 'Ingresos por % Servicio', monto: tServicio_current });
+            if (ajustesSaldo.servicio !== 0) desgloseFondosActual.servicio.push({ desc: 'Ajuste de Capital', monto: ajustesSaldo.servicio });
+            gastos.filter(g => g.fecha.startsWith(currentYearMonth) && g.tipo === 'Servicio').forEach(g => desgloseFondosActual.servicio.push({ desc: `Egreso: ${g.descripcion}`, monto: -g.monto }));
+
+            if (tMejora_current > 0) desgloseFondosActual.mejora.push({ desc: 'Ingresos por % Mejora', monto: tMejora_current });
+            if (ajustesSaldo.mejora !== 0) desgloseFondosActual.mejora.push({ desc: 'Ajuste de Capital', monto: ajustesSaldo.mejora });
+            gastos.filter(g => g.fecha.startsWith(currentYearMonth) && g.tipo === 'Mejora').forEach(g => desgloseFondosActual.mejora.push({ desc: `Egreso: ${g.descripcion}`, monto: -g.monto }));
+
+            if (tPropia_current - totalPropinas_current > 0) desgloseFondosActual.propia.push({ desc: 'Ingresos por % Ganancia', monto: tPropia_current - totalPropinas_current });
+            if (totalPropinas_current > 0) desgloseFondosActual.propia.push({ desc: 'Propinas Acumuladas', monto: totalPropinas_current });
+            if (ajustesSaldo.propia !== 0) desgloseFondosActual.propia.push({ desc: 'Ajuste de Capital', monto: ajustesSaldo.propia });
+            gastos.filter(g => g.fecha.startsWith(currentYearMonth) && g.tipo === 'Ganancia').forEach(g => desgloseFondosActual.propia.push({ desc: `Egreso: ${g.descripcion}`, monto: -g.monto }));
+
+            gastos.filter(g => g.fecha.startsWith(currentYearMonth) && ['Material', 'Servicio', 'Mejora', 'Ganancia'].includes(g.tipo)).forEach(g => desgloseFondosActual.gastos.push({ desc: `(${g.tipo}) ${g.descripcion}`, monto: -g.monto }));
+            if (ajustesSaldo.gastos !== 0) desgloseFondosActual.gastos.push({ desc: 'Ajuste Manual Egresos', monto: -Math.abs(ajustesSaldo.gastos) });
+
+            const totalC_final = totalC_current + (ajustesSaldo.costo || 0) - gMat; 
+            const tServicio_final = tServicio_current + (ajustesSaldo.servicio || 0) - gServ; 
+            const tMejora_final = tMejora_current + (ajustesSaldo.mejora || 0) - gMej; 
+            const tPropia_final = tPropia_current + (ajustesSaldo.propia || 0) - gGan; 
+            
+            const totalEgresos_final = gMat + gServ + gMej + gGan + (ajustesSaldo.gastos || 0);
+            const saldoDef = totalC_final + tServicio_final + tMejora_final + tPropia_final - (ajustesSaldo.gastos || 0);
+
+            const btnHtml = (cat) => `<br><button style="font-size:10px; padding:6px 10px; margin-top:8px; border-radius:6px; background:var(--input-bg); color:var(--text-secondary); border:1px solid var(--border-color); cursor:pointer; font-weight:700; transition: transform 0.2s;" onclick="openDetalleFondos('${cat}')" onmousedown="this.style.transform='scale(0.95)'" onmouseup="this.style.transform='scale(1)'">🔍 Ver detalles</button>`;
+
+            document.getElementById('conteo-final-row').innerHTML = `
+                <td style="font-weight:700; vertical-align: top; padding-bottom: 15px;">$${totalC_final.toFixed(2)} ${btnHtml('costo')}</td>
+                <td style="font-weight:700; vertical-align: top; padding-bottom: 15px;">$${tServicio_final.toFixed(2)} ${btnHtml('servicio')}</td>
+                <td style="font-weight:700; vertical-align: top; padding-bottom: 15px;">$${tMejora_final.toFixed(2)} ${btnHtml('mejora')}</td>
+                <td style="font-weight:700; vertical-align: top; padding-bottom: 15px;">$${tPropia_final.toFixed(2)} ${btnHtml('propia')}</td>
+                <td style="font-weight:700; color:var(--danger-color); vertical-align: top; padding-bottom: 15px;">-$${totalEgresos_final.toFixed(2)} ${btnHtml('gastos')}</td>
+                <td style="font-weight:900; font-size:16px; color:${saldoDef>=0?'var(--success-color)':'var(--danger-color)'}; vertical-align: middle;">$${saldoDef.toFixed(2)}</td>`;
 
             const tgbody = document.getElementById('excel-gastos-body'); tgbody.innerHTML = ''; const gastosMesActual = gastos.filter(g => g.fecha.startsWith(currentYearMonth));
             if(gastosMesActual.length === 0) { tgbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-secondary); padding:15px;">Sin gastos este mes.</td></tr>'; } 
             else { gastosMesActual.forEach(g => { const tr = document.createElement('tr'); tr.innerHTML = `<td style="font-weight:600;">${new Date(g.fecha).toLocaleDateString()}</td><td><span class="status-badge status-pendiente">${g.tipo}</span></td><td style="font-weight:500;">${g.descripcion}</td><td style="color:var(--danger-color); font-weight:800;">-$${g.monto.toFixed(2)}</td><td><button class="btn btn-secondary" style="padding:6px 12px; font-size:11px; color:var(--danger-color);" onclick="borrarGasto(${g.id})">Borrar</button></td>`; tgbody.appendChild(tr); }); }
         }
+
+        function openDetalleFondos(cat) {
+            playSynthSound('modal');
+            const titulos = { costo: 'Costos Totales', servicio: 'Servicios Totales', mejora: 'Mejora de Negocio', propia: 'Ganancias Reales', gastos: 'Gastos Totales' };
+            document.getElementById('detalle-fondos-titulo').innerText = 'Desglose: ' + titulos[cat];
+            
+            let html = '';
+            let total = 0;
+
+            desgloseFondosActual[cat].forEach(item => {
+                const color = item.monto >= 0 ? 'var(--success-color)' : 'var(--danger-color)';
+                const icon = item.monto >= 0 ? '➕' : '➖';
+                html += `<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-color); padding:12px 0;">
+                    <span style="font-size:13px; font-weight:600; color:var(--text-primary);">${icon} ${item.desc}</span>
+                    <span style="font-weight:800; color:${color};">$${Math.abs(item.monto).toFixed(2)}</span>
+                </div>`;
+                total += item.monto;
+            });
+
+            if (html === '') {
+                html = '<p style="text-align:center; color:var(--text-secondary); font-size:13px; margin-top:10px; font-weight:600;">No hay movimientos registrados este mes.</p>';
+            } else {
+                html += `<div style="display:flex; justify-content:space-between; align-items:center; padding:15px 0 5px 0; margin-top:10px; border-top:2px solid var(--border-color);">
+                    <span style="font-size:14px; font-weight:800; color:var(--text-primary);">Total Final Resultante</span>
+                    <span style="font-weight:900; font-size:18px; color:${total >= 0 && cat !== 'gastos' ? 'var(--text-primary)' : 'var(--danger-color)'};">${total < 0 ? '-' : ''}$${Math.abs(total).toFixed(2)}</span>
+                </div>`;
+            }
+
+            document.getElementById('detalle-fondos-contenido').innerHTML = html;
+            document.getElementById('detalle-fondos-modal').classList.add('active');
+        }
+
+        function closeDetalleFondos(e) { document.getElementById('detalle-fondos-modal').classList.remove('active'); }
 
         function changeMetricsPeriod(period, el) { playSynthSound('click_tab'); document.querySelectorAll('#reportes .categories-chips .chip').forEach(c => c.classList.remove('active')); el.classList.add('active'); currentPeriodMetrics = period; renderReports(); }
 
@@ -996,12 +1223,71 @@
         
         function renderInventory() { 
             const list = document.getElementById('inventory-list'); list.innerHTML = ''; 
-            productos.forEach(p => { const div = document.createElement('div'); div.className = 'history-card fade-in'; div.addEventListener('touchstart', (e) => { pressTimer = setTimeout(() => { navigator.vibrate && navigator.vibrate(50); openProductModal(p.id); }, 600); }, {passive:true}); div.addEventListener('touchmove', () => clearTimeout(pressTimer), {passive:true}); div.addEventListener('touchend', () => clearTimeout(pressTimer), {passive:true}); div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><div><b style="font-size:16px;">${p.nombre}</b><br><small style="color:var(--text-secondary); font-weight:600;">UPC: ${p.barcode || 'N/A'} | Precio: $${p.precioVenta.toFixed(2)}</small></div><div style="text-align:right;"><span style="font-weight:800; font-size:15px; color:${p.stock <= 5 ? 'var(--warning-color)' : 'var(--text-primary)'}">Inv: ${p.stock}</span><br><span style="color:var(--accent-color); font-size:13px; font-weight:700; cursor:pointer;" onclick="openProductModal(${p.id})">Ajustar</span></div></div>`; list.appendChild(div); }); 
+            const sortMode = document.getElementById('inv-sort-mode') ? document.getElementById('inv-sort-mode').value : 'manual';
+            
+            let displayProducts = [...productos];
+            if (sortMode === 'az') displayProducts.sort((a,b) => a.nombre.localeCompare(b.nombre));
+
+            displayProducts.forEach(p => { 
+                const div = document.createElement('div'); 
+                div.className = 'history-card fade-in'; 
+                div.setAttribute('data-id', p.id);
+                div.style.display = 'flex'; div.style.alignItems = 'center'; div.style.justifyContent = 'space-between'; div.style.padding = '15px';
+                
+                let handleHtml = '';
+                if (sortMode === 'manual') handleHtml = `<div class="drag-handle-inv" style="font-size:24px; color:var(--text-secondary); cursor:grab; padding-right:15px; touch-action:none;">≡</div>`;
+
+                div.innerHTML = `
+                    <div style="display:flex; align-items:center; flex:1;">
+                        ${handleHtml}
+                        <div style="flex:1; cursor:pointer;" onclick="openProductModal(${p.id})">
+                            <b style="font-size:16px;">${p.nombre}</b><br>
+                            <small style="color:var(--text-secondary); font-weight:600;">UPC: ${p.barcode || 'N/A'} | Precio: $${p.precioVenta.toFixed(2)}</small>
+                        </div>
+                    </div>
+                    <div style="text-align:right; cursor:pointer;" onclick="openProductModal(${p.id})">
+                        <span style="font-weight:800; font-size:15px; color:${p.stock <= 5 ? 'var(--warning-color)' : 'var(--text-primary)'}">Inv: ${p.stock}</span><br>
+                        <span style="color:var(--accent-color); font-size:13px; font-weight:700;">Ajustar</span>
+                    </div>`; 
+                list.appendChild(div); 
+            }); 
+
+            if (sortMode === 'manual') {
+                if (window.invSortable) window.invSortable.destroy();
+                window.invSortable = new Sortable(list, {
+                    handle: '.drag-handle-inv',
+                    animation: 150,
+                    onEnd: function (evt) {
+                        const newOrderIds = Array.from(list.children).map(child => parseInt(child.getAttribute('data-id')));
+                        const newProductos = [];
+                        newOrderIds.forEach(id => { const prod = productos.find(p => p.id === id); if (prod) newProductos.push(prod); });
+                        productos = newProductos;
+                        saveToStorage(); playSynthSound('click_tab');
+                    }
+                });
+            } else {
+                if (window.invSortable) { window.invSortable.destroy(); window.invSortable = null; }
+            }
         }
+
         function openProductModal(id = null) { playSynthSound('modal'); document.getElementById('product-modal').classList.add('active'); if (id) { const p = productos.find(prod => prod.id === id); document.getElementById('prod-modal-title').innerText = "Ajuste de Inventario"; document.getElementById('prod-id').value = p.id; document.getElementById('prod-nombre').value = p.nombre; document.getElementById('prod-categoria').value = p.categoria; document.getElementById('prod-costo').value = p.precioCosto; document.getElementById('prod-venta').value = p.precioVenta; document.getElementById('prod-stock').value = p.stock; document.getElementById('prod-barcode').value = p.barcode || ''; document.getElementById('btn-delete-prod').style.display = "block"; } else { document.getElementById('prod-modal-title').innerText = "Nuevo Producto"; document.getElementById('prod-id').value = ''; document.getElementById('prod-nombre').value = ''; document.getElementById('prod-costo').value = ''; document.getElementById('prod-venta').value = ''; document.getElementById('prod-stock').value = ''; document.getElementById('prod-barcode').value = ''; document.getElementById('btn-delete-prod').style.display = "none"; } calculateMargin(); }
         function closeProductModal(e) { document.getElementById('product-modal').classList.remove('active'); }
+        
         function saveProduct() { const id = document.getElementById('prod-id').value; const pData = { id: id ? parseInt(id) : Date.now(), nombre: document.getElementById('prod-nombre').value, barcode: document.getElementById('prod-barcode').value, categoria: document.getElementById('prod-categoria').value, precioCosto: parseFloat(document.getElementById('prod-costo').value), precioVenta: parseFloat(document.getElementById('prod-venta').value), stock: parseInt(document.getElementById('prod-stock').value) }; if(!pData.nombre || isNaN(pData.precioCosto) || isNaN(pData.precioVenta)) { triggerError('product-modal'); showToast('Información incompleta'); return; } if (id) { const i = productos.findIndex(p => p.id === parseInt(id)); productos[i] = pData; } else { productos.push(pData); } saveToStorage(); closeProductModal(null); renderAll(); playSynthSound('save'); showToast('Inventario actualizado'); }
-        function deleteProduct() { productos = productos.filter(p => p.id !== parseInt(document.getElementById('prod-id').value)); saveToStorage(); closeProductModal(null); renderAll(); playSynthSound('delete'); showToast('Articulo purgado'); }
+        
+        function deleteProduct() { 
+            const id = parseInt(document.getElementById('prod-id').value);
+            lastDeletedIndex = productos.findIndex(p => p.id === id);
+            if (lastDeletedIndex > -1) {
+                lastDeletedProduct = productos[lastDeletedIndex];
+                productos.splice(lastDeletedIndex, 1); 
+                saveToStorage(); 
+                closeProductModal(null); 
+                renderAll(); 
+                playSynthSound('delete'); 
+                showUndoToast('Producto borrado', undoDelete); 
+            }
+        }
         
         function switchTab(tabId, el) { playSynthSound('click_tab'); document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active')); document.querySelectorAll('.tab-item').forEach(item => item.classList.remove('active')); document.querySelectorAll('.sidebar-menu button').forEach(item => item.classList.remove('active')); document.getElementById(tabId).classList.add('active'); if(el) el.classList.add('active'); const index = ['ventas', 'pedidos', 'historial', 'recursos', 'reportes', 'inventario', 'configuracion'].indexOf(tabId); if(index >= 0) { if (document.querySelectorAll('.tab-item')[index]) document.querySelectorAll('.tab-item')[index].classList.add('active'); if (document.querySelectorAll('.sidebar-menu button')[index]) document.querySelectorAll('.sidebar-menu button')[index].classList.add('active'); } const titles = { ventas: "Caja y Mostrador", pedidos: "Tablero Kanban", historial: "Archivo de Transacciones", recursos: "Control de Flujo", reportes: "Rendimiento Global", inventario: "Almacén", configuracion: "Sistema" }; document.getElementById('header-title').innerText = titles[tabId]; if (tabId === 'reportes') setTimeout(renderReports, 100); if (tabId === 'pedidos') setTimeout(renderPedidos, 100); if (tabId === 'recursos') setTimeout(renderFinanzas, 100); document.querySelector('.sidebar').classList.remove('mobile-open'); }
         function toggleDarkMode() { const isDark = document.getElementById('dark-mode-toggle').checked; if(isDark) document.documentElement.setAttribute('data-theme', 'dark'); else document.documentElement.removeAttribute('data-theme'); localStorage.setItem('dark_mode', isDark); if (document.getElementById('reportes').classList.contains('active')) renderReports(); }
